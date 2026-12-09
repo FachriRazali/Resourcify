@@ -13,6 +13,37 @@ function getDefaultPickupDateTime(): string {
   )}T${pad(tomorrow.getHours())}:${pad(tomorrow.getMinutes())}`;
 }
 
+function compressImageToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Failed to read image file.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file.'));
+      img.onload = () => {
+        const maxDim = 800;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(typeof reader.result === 'string' ? reader.result : '');
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
+      };
+      if (typeof reader.result === 'string') {
+        img.src = reader.result;
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export function BookPickupPage({
   onPickupCreated,
 }: {
@@ -32,6 +63,7 @@ export function BookPickupPage({
     SAMPLE_WASTE_PHOTOS[0].label
   );
   const [isDragging, setIsDragging] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const numericWeight = Number.parseFloat(weightKg);
@@ -40,31 +72,30 @@ export function BookPickupPage({
       ? Math.round(numericWeight * 10)
       : 0;
 
-  const handleFileSelected = (file: File | undefined) => {
+  const handleFileSelected = async (file: File | undefined) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       setError('Please upload a valid image file (JPG, PNG, or WebP).');
       return;
     }
     setError(null);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setPhotoUrl(reader.result);
-        setPhotoFileName(file.name);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageToDataUrl(file);
+      setPhotoUrl(compressed);
+      setPhotoFileName(file.name);
+    } catch {
+      setError('Could not process the selected image. Please try another photo.');
+    }
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
-    handleFileSelected(file);
+    void handleFileSelected(file);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -85,21 +116,32 @@ export function BookPickupPage({
       return;
     }
 
-    const created = bookPickup({
-      pickup_date: pickupDate,
-      address,
-      weight_kg: numericWeight,
-      photo_url: photoUrl,
-      waste_summary: wasteSummary,
-    });
+    setIsSubmitting(true);
+    try {
+      const created = await bookPickup({
+        pickup_date: pickupDate,
+        address,
+        weight_kg: numericWeight,
+        photo_url: photoUrl,
+        waste_summary: wasteSummary,
+      });
 
-    onPickupCreated(
-      `Pickup scheduled for ${new Date(created.pickup_date).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-      })} (${created.weight_kg} kg · Pending verification)`
-    );
-    navigate('dashboard');
+      onPickupCreated(
+        `Pickup scheduled for ${new Date(created.pickup_date).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+        })} (${created.weight_kg} kg · Pending verification)`
+      );
+      navigate('dashboard');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to submit pickup request. Please try again.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -134,7 +176,6 @@ export function BookPickupPage({
               </div>
             )}
 
-            {/* Date & Time Picker */}
             <div>
               <label
                 htmlFor="pickup-datetime"
@@ -160,7 +201,6 @@ export function BookPickupPage({
               </p>
             </div>
 
-            {/* Multiline Address Input */}
             <div>
               <label
                 htmlFor="pickup-address"
@@ -178,7 +218,6 @@ export function BookPickupPage({
               />
             </div>
 
-            {/* Estimated Weight & Material Summary */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label
@@ -220,7 +259,6 @@ export function BookPickupPage({
               </div>
             </div>
 
-            {/* Picture Uploader Dropzone */}
             <div>
               <span className="block text-[14px] font-medium text-[#212121] mb-1.5">
                 Photo Proof of Sorted Waste
@@ -231,7 +269,7 @@ export function BookPickupPage({
                 type="file"
                 accept="image/*"
                 className="sr-only"
-                onChange={(e) => handleFileSelected(e.target.files?.[0])}
+                onChange={(e) => void handleFileSelected(e.target.files?.[0])}
               />
 
               {photoUrl ? (
@@ -308,7 +346,6 @@ export function BookPickupPage({
                 </div>
               )}
 
-              {/* Quick real-world sample picker */}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <span className="text-[12px] text-[#616161] inline-flex items-center gap-1 mr-1">
                   <Camera className="w-3.5 h-3.5" aria-hidden="true" />
@@ -337,9 +374,10 @@ export function BookPickupPage({
 
             <button
               type="submit"
-              className="w-full py-3.5 px-6 text-[15px] font-semibold text-[#FFFFFF] bg-[#2E7D32] hover:bg-[#256628] rounded-lg transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#2E7D32]"
+              disabled={isSubmitting}
+              className="w-full py-3.5 px-6 text-[15px] font-semibold text-[#FFFFFF] bg-[#2E7D32] hover:bg-[#256628] disabled:opacity-60 rounded-lg transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#2E7D32]"
             >
-              Submit Request
+              {isSubmitting ? 'Submitting Request...' : 'Submit Request'}
             </button>
           </form>
         </section>

@@ -11,8 +11,9 @@ const RESIDENT_NAV_ITEMS: { label: string; route: PageRoute }[] = [
 
 const ADMIN_NAV_ITEMS: { label: string; section: AdminSection }[] = [
   { label: 'Overview', section: 'overview' },
+  { label: 'Pickups', section: 'pickups' },
   { label: 'Reward Catalog', section: 'catalog' },
-  { label: 'Users & Pickups', section: 'operations' },
+  { label: 'Users & Vouchers', section: 'operations' },
 ];
 
 const LOGO_URL = '/assets/aistudio/ResourcifyLogo_1dd5d442.png';

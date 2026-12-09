@@ -1,0 +1,276 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'fachrirazali03@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'role', 'email', 'full_name', 'phone', 'address',
+        'ecocoin_balance', 'total_waste_kg', 'ecocoins_earned_all_time',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'role', 'email', 'full_name', 'phone', 'address',
+        'ecocoin_balance', 'total_waste_kg', 'ecocoins_earned_all_time',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.role in ['resident', 'collector', 'admin'] &&
+      data.email is string && data.email.size() <= 200 &&
+      data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 120 &&
+      data.phone is string && data.phone.size() <= 40 &&
+      data.address is string && data.address.size() <= 400 &&
+      data.ecocoin_balance is number && data.ecocoin_balance >= 0 &&
+      data.total_waste_kg is number && data.total_waste_kg >= 0 &&
+      data.ecocoins_earned_all_time is number && data.ecocoins_earned_all_time >= 0 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPickup(data) {
+      return data.keys().hasAll([
+        'id', 'resident_id', 'resident_name', 'pickup_date', 'address',
+        'weight_kg', 'photo_url', 'waste_summary', 'status', 'ecocoins_awarded',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'resident_id', 'resident_name', 'pickup_date', 'address',
+        'weight_kg', 'photo_url', 'waste_summary', 'status', 'ecocoins_awarded',
+        'reviewer_note', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.resident_id) &&
+      data.resident_name is string && data.resident_name.size() >= 1 && data.resident_name.size() <= 120 &&
+      data.pickup_date is string && data.pickup_date.size() >= 1 && data.pickup_date.size() <= 64 &&
+      data.address is string && data.address.size() >= 1 && data.address.size() <= 400 &&
+      data.weight_kg is number && data.weight_kg > 0 && data.weight_kg <= 2000 &&
+      data.photo_url is string && data.photo_url.size() >= 1 && data.photo_url.size() <= 500000 &&
+      data.waste_summary is string && data.waste_summary.size() >= 1 && data.waste_summary.size() <= 300 &&
+      data.status in ['Pending', 'Approved', 'Rejected'] &&
+      data.ecocoins_awarded is number && data.ecocoins_awarded >= 0 && data.ecocoins_awarded <= 20000 &&
+      (!('reviewer_note' in data) || (data.reviewer_note is string && data.reviewer_note.size() <= 500)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidReward(data) {
+      return data.keys().hasAll([
+        'id', 'name', 'partner', 'category', 'ecocoin_cost',
+        'unit_label', 'stock', 'image_url', 'description', 'in_stock',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'name', 'partner', 'category', 'ecocoin_cost',
+        'unit_label', 'stock', 'image_url', 'description', 'in_stock',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+      data.partner is string && data.partner.size() >= 1 && data.partner.size() <= 120 &&
+      data.category in ['Produce', 'Pantry', 'Home Refills'] &&
+      data.ecocoin_cost is number && data.ecocoin_cost > 0 && data.ecocoin_cost <= 100000 &&
+      data.unit_label is string && data.unit_label.size() <= 80 &&
+      data.stock is number && data.stock >= 0 && data.stock <= 100000 &&
+      data.image_url is string && data.image_url.size() >= 1 && data.image_url.size() <= 500000 &&
+      data.description is string && data.description.size() <= 600 &&
+      data.in_stock is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidRedemption(data) {
+      return data.keys().hasAll([
+        'id', 'resident_id', 'resident_name', 'reward_id', 'reward_name',
+        'partner_name', 'ecocoins_spent', 'redeemed_at', 'voucher_code',
+        'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'resident_id', 'resident_name', 'reward_id', 'reward_name',
+        'partner_name', 'ecocoins_spent', 'redeemed_at', 'voucher_code',
+        'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.resident_id) &&
+      isValidId(data.reward_id) &&
+      data.resident_name is string && data.resident_name.size() >= 1 && data.resident_name.size() <= 120 &&
+      data.reward_name is string && data.reward_name.size() >= 1 && data.reward_name.size() <= 160 &&
+      data.partner_name is string && data.partner_name.size() >= 1 && data.partner_name.size() <= 120 &&
+      data.ecocoins_spent is number && data.ecocoins_spent > 0 && data.ecocoins_spent <= 100000 &&
+      data.redeemed_at is string && data.redeemed_at.size() >= 1 && data.redeemed_at.size() <= 64 &&
+      data.voucher_code is string && data.voucher_code.size() >= 1 && data.voucher_code.size() <= 32 &&
+      data.status in ['Ready for pickup', 'Redeemed'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(userId) && isAdmin() &&
+        incoming().keys().hasAll(['uid', 'createdAt']) &&
+        incoming().keys().hasOnly(['uid', 'createdAt']) &&
+        incoming().uid == userId &&
+        incoming().createdAt is timestamp;
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.uid == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (incoming().role == 'resident' &&
+           incoming().ecocoin_balance == 50 &&
+           incoming().total_waste_kg == 0 &&
+           incoming().ecocoins_earned_all_time == 50) ||
+          (isBootstrappedAdmin() && incoming().role == 'admin')
+        );
+
+      allow update: if isValidId(userId) && isVerifiedUser() && isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'role', 'ecocoin_balance', 'total_waste_kg', 'ecocoins_earned_all_time',
+            'full_name', 'phone', 'address', 'updatedAt'
+          ])) ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'full_name', 'phone', 'address', 'updatedAt'
+          ])) ||
+          (isOwner(userId) &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['ecocoin_balance', 'updatedAt']) &&
+           incoming().ecocoin_balance >= 0 &&
+           incoming().ecocoin_balance < existing().ecocoin_balance)
+        );
+
+      allow delete: if false;
+    }
+
+    match /pickups/{pickupId} {
+      allow get: if isValidId(pickupId) && isVerifiedUser() &&
+        (existing().resident_id == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() &&
+        (resource.data.resident_id == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(pickupId) && isVerifiedUser() && isValidPickup(incoming()) &&
+        incoming().id == pickupId &&
+        (incoming().resident_id == request.auth.uid || isAdmin()) &&
+        incoming().status == 'Pending' &&
+        incoming().ecocoins_awarded == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(incoming().resident_id));
+
+      allow update: if isValidId(pickupId) && isAdmin() && isValidPickup(incoming()) &&
+        existing().status == 'Pending' &&
+        incoming().id == existing().id &&
+        incoming().resident_id == existing().resident_id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'weight_kg', 'status', 'ecocoins_awarded', 'reviewer_note', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(pickupId) && isAdmin();
+    }
+
+    match /rewards/{rewardId} {
+      allow get: if isValidId(rewardId) && isVerifiedUser();
+      allow list: if isVerifiedUser();
+
+      allow create: if isValidId(rewardId) && isAdmin() && isValidReward(incoming()) &&
+        incoming().id == rewardId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(rewardId) && isVerifiedUser() && isValidReward(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'in_stock', 'updatedAt']) &&
+            incoming().stock == existing().stock - 1 &&
+            incoming().stock >= 0 &&
+            incoming().in_stock == (incoming().stock > 0)
+          )
+        );
+
+      allow delete: if isValidId(rewardId) && isAdmin();
+    }
+
+    match /redemptions/{redemptionId} {
+      allow get: if isValidId(redemptionId) && isVerifiedUser() &&
+        (existing().resident_id == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() &&
+        (resource.data.resident_id == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(redemptionId) && isVerifiedUser() && isValidRedemption(incoming()) &&
+        incoming().id == redemptionId &&
+        incoming().resident_id == request.auth.uid &&
+        incoming().status == 'Ready for pickup' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/rewards/$(incoming().reward_id)) &&
+        get(/databases/$(database)/documents/rewards/$(incoming().reward_id)).data.ecocoin_cost == incoming().ecocoins_spent &&
+        getAfter(/databases/$(database)/documents/rewards/$(incoming().reward_id)).data.stock ==
+          get(/databases/$(database)/documents/rewards/$(incoming().reward_id)).data.stock - 1 &&
+        getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.ecocoin_balance ==
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ecocoin_balance - incoming().ecocoins_spent;
+
+      allow update: if isValidId(redemptionId) && isAdmin() && isValidRedemption(incoming()) &&
+        existing().status == 'Ready for pickup' &&
+        incoming().id == existing().id &&
+        incoming().resident_id == existing().resident_id &&
+        incoming().reward_id == existing().reward_id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        incoming().status == 'Redeemed';
+
+      allow delete: if false;
+    }
+  }
+}

@@ -6,7 +6,7 @@ export type PageRoute =
   | 'rewards'
   | 'admin';
 
-export type AdminSection = 'overview' | 'catalog' | 'operations';
+export type AdminSection = 'overview' | 'pickups' | 'catalog' | 'operations';
 
 export type UserRole = 'resident' | 'collector' | 'admin';
 

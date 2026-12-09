@@ -1,0 +1,324 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated resident, collector, or admin household profile and EcoCoin ledger.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "description": "RBAC role",
+          "enum": ["resident", "collector", "admin"]
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "full_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "ecocoin_balance": {
+          "type": "number"
+        },
+        "total_waste_kg": {
+          "type": "number"
+        },
+        "ecocoins_earned_all_time": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "role",
+        "email",
+        "full_name",
+        "phone",
+        "address",
+        "ecocoin_balance",
+        "total_waste_kg",
+        "ecocoins_earned_all_time",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PickupRequest": {
+      "title": "PickupRequest",
+      "description": "Household sorted-waste pickup submission and verification state.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "resident_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "resident_name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "pickup_date": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "weight_kg": {
+          "type": "number"
+        },
+        "photo_url": {
+          "type": "string",
+          "maxLength": 500000
+        },
+        "waste_summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Approved", "Rejected"]
+        },
+        "ecocoins_awarded": {
+          "type": "number"
+        },
+        "reviewer_note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "resident_id",
+        "resident_name",
+        "pickup_date",
+        "address",
+        "weight_kg",
+        "photo_url",
+        "waste_summary",
+        "status",
+        "ecocoins_awarded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RewardItem": {
+      "title": "RewardItem",
+      "description": "Grocery and zero-waste home refill catalog item redeemable with EcoCoins.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "partner": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Produce", "Pantry", "Home Refills"]
+        },
+        "ecocoin_cost": {
+          "type": "number"
+        },
+        "unit_label": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "stock": {
+          "type": "number"
+        },
+        "image_url": {
+          "type": "string",
+          "maxLength": 500000
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "in_stock": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "partner",
+        "category",
+        "ecocoin_cost",
+        "unit_label",
+        "stock",
+        "image_url",
+        "description",
+        "in_stock",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RedemptionRecord": {
+      "title": "RedemptionRecord",
+      "description": "Redeemed grocery reward voucher issued to a resident.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "resident_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "resident_name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "reward_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reward_name": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "partner_name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "ecocoins_spent": {
+          "type": "number"
+        },
+        "redeemed_at": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "voucher_code": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Ready for pickup", "Redeemed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "resident_id",
+        "resident_name",
+        "reward_id",
+        "reward_name",
+        "partner_name",
+        "ecocoins_spent",
+        "redeemed_at",
+        "voucher_code",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Authoritative admin membership document keyed by user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private household user profiles and EcoCoin balances."
+    },
+    "/pickups/{pickupId}": {
+      "schema": { "$ref": "#/entities/PickupRequest" },
+      "description": "Household waste pickup requests and verification records."
+    },
+    "/rewards/{rewardId}": {
+      "schema": { "$ref": "#/entities/RewardItem" },
+      "description": "Rewards shop grocery and refill inventory items."
+    },
+    "/redemptions/{redemptionId}": {
+      "schema": { "$ref": "#/entities/RedemptionRecord" },
+      "description": "EcoCoin voucher redemptions by residents."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Admin role markers managed by platform admins."
+    }
+  }
+}

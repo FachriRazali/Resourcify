@@ -3,26 +3,33 @@ import { ArrowRight } from 'lucide-react';
 import { useResourcify } from '../context/ResourcifyContext';
 
 export function SignUpPage() {
-  const { signup, navigate } = useResourcify();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const { signInWithGoogle, navigate } = useResourcify();
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    const res = signup({
-      email,
-      password,
-      full_name: fullName,
-      phone,
-      address,
-    });
-    if (!res.ok && res.error) {
-      setError(res.error);
+    if (!fullName.trim() || !address.trim()) {
+      setError('Please enter your Full Name and Pickup Address before continuing.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const res = await signInWithGoogle({
+        full_name: fullName,
+        phone,
+        address,
+      });
+      if (!res.ok && res.error) {
+        setError(res.error);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -37,7 +44,7 @@ export function SignUpPage() {
             Create your resident account
           </h1>
           <p className="text-[15px] text-[#616161] mt-2 leading-relaxed">
-            Register your household pickup address to start earning 10 EcoCoins per kilogram of verified sorted waste.
+            Register your household pickup address and link your Google account to start earning 10 EcoCoins per kilogram of verified sorted waste.
           </p>
         </div>
 
@@ -91,46 +98,10 @@ export function SignUpPage() {
 
           <div>
             <label
-              htmlFor="signup-email"
-              className="block text-[13px] font-medium text-[#212121] mb-1.5"
-            >
-              Email
-            </label>
-            <input
-              id="signup-email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
-              className="w-full px-3.5 py-2.5 text-[15px] text-[#212121] bg-[#FFFFFF] border border-[#E5E7EB] rounded-lg placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#2E7D32] focus:ring-2 focus:ring-[#2E7D32]/15 transition-colors"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="signup-password"
-              className="block text-[13px] font-medium text-[#212121] mb-1.5"
-            >
-              Password
-            </label>
-            <input
-              id="signup-password"
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Create a password"
-              className="w-full px-3.5 py-2.5 text-[15px] text-[#212121] bg-[#FFFFFF] border border-[#E5E7EB] rounded-lg placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#2E7D32] focus:ring-2 focus:ring-[#2E7D32]/15 transition-colors"
-            />
-          </div>
-
-          <div>
-            <label
               htmlFor="signup-address"
               className="block text-[13px] font-medium text-[#212121] mb-1.5"
             >
-              Address
+              Pickup Address
             </label>
             <textarea
               id="signup-address"
@@ -145,10 +116,13 @@ export function SignUpPage() {
 
           <button
             type="submit"
-            className="w-full mt-2 inline-flex items-center justify-center gap-2 px-5 py-3 text-[15px] font-semibold text-[#FFFFFF] bg-[#2E7D32] hover:bg-[#256628] rounded-lg transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#2E7D32]"
+            disabled={isSubmitting}
+            className="w-full mt-2 inline-flex items-center justify-center gap-2 px-5 py-3 text-[15px] font-semibold text-[#FFFFFF] bg-[#2E7D32] hover:bg-[#256628] disabled:opacity-60 rounded-lg transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#2E7D32]"
           >
-            Create Resident Account
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            {isSubmitting
+              ? 'Creating Resident Account...'
+              : 'Continue with Google & Create Account'}
+            {!isSubmitting && <ArrowRight className="w-4 h-4" aria-hidden="true" />}
           </button>
         </form>
 
